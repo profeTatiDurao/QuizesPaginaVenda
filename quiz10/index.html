@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interativo — Smart Pop-up &amp; Footer TechStore</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Paleta e variáveis visuais do tema midnight/neon */
+        :root {
+            --bg-midnight: #060714;
+            --surface: #0e1026;
+            --card-bg: #141736;
+            --border-subtle: rgba(34, 211, 238, 0.22);
+            --indigo: #6366f1;
+            --indigo-glow: rgba(99, 102, 241, 0.45);
+            --turquoise: #22d3ee;
+            --turquoise-glow: rgba(34, 211, 238, 0.35);
+            --rose: #fb7185;
+            --rose-glow: rgba(251, 113, 133, 0.35);
+            --emerald: #34d399;
+            --emerald-glow: rgba(52, 211, 153, 0.35);
+            --amber: #fbbf24;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-midnight);
+            background-image:
+                radial-gradient(circle at 18% 12%, rgba(99, 102, 241, 0.16) 0%, transparent 45%),
+                radial-gradient(circle at 82% 88%, rgba(34, 211, 238, 0.14) 0%, transparent 45%),
+                linear-gradient(rgba(99, 102, 241, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+            color: var(--text-main);
+            min-height: 100vh;
+            width: 100%;
+            padding: 32px 16px 80px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 820px;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            background: rgba(14, 16, 38, 0.94);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-subtle);
+            border-bottom: 4px solid var(--turquoise);
+            border-radius: 24px;
+            padding: 36px;
+            box-shadow: 0 25px 65px rgba(0, 0, 0, 0.8), 0 0 40px rgba(99, 102, 241, 0.1);
+            position: relative;
+        }
+
+        /* Barra superior fixa (HUD de 5 slots) */
+        .blueprint-hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            width: 100%;
+            background: #08091a;
+            border: 1px solid rgba(99, 102, 241, 0.35);
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 28px;
+            position: sticky;
+            top: 14px;
+            z-index: 100;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+        }
+
+        .hud-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--turquoise);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hud-tag span.dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--turquoise);
+            box-shadow: 0 0 10px var(--turquoise);
+        }
+
+        .blueprint-slots {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .bp-slot {
+            width: 34px;
+            height: 11px;
+            border-radius: 5px;
+            background: #1b1f47;
+            border: 1px solid #2e3473;
+            transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .bp-slot.active {
+            background: linear-gradient(90deg, var(--indigo), var(--turquoise));
+            border-color: #ffffff;
+            box-shadow: 0 0 12px var(--turquoise-glow);
+            transform: scaleY(1.25);
+        }
+
+        .bp-slot.slot-certo {
+            background: var(--emerald);
+            border-color: #d1fae5;
+            box-shadow: 0 0 12px var(--emerald-glow);
+        }
+
+        .bp-slot.slot-errado {
+            background: var(--rose);
+            border-color: #ffe4e6;
+            box-shadow: 0 0 12px var(--rose-glow);
+        }
+
+        .bp-slot.slot-neutro {
+            background: var(--amber);
+            border-color: #fef3c7;
+        }
+
+        .hud-counter {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--amber);
+            white-space: nowrap;
+        }
+
+        /* Cabeçalho do Quiz */
+        header.quiz-header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .mission-pill {
+            display: inline-block;
+            background: rgba(99, 102, 241, 0.18);
+            color: #a5b4fc;
+            border: 1px solid var(--indigo);
+            padding: 5px 15px;
+            border-radius: 999px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.25rem;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #ffffff 15%, var(--turquoise) 55%, var(--indigo) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .subtitulo {
+            color: var(--text-muted);
+            font-size: 1rem;
+            max-width: 660px;
+            margin: 0 auto;
+            line-height: 1.55;
+        }
+
+        /* Bloco de referência do código analisado */
+        .snippet-reference {
+            width: 100%;
+            background: #08091b;
+            border: 1px solid rgba(34, 211, 238, 0.25);
+            border-radius: 16px;
+            margin-bottom: 28px;
+            overflow: hidden;
+        }
+
+        .snippet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            background: rgba(99, 102, 241, 0.14);
+            border-bottom: 1px solid rgba(34, 211, 238, 0.18);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            color: var(--turquoise);
+        }
+
+        .snippet-body {
+            padding: 14px 18px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            line-height: 1.65;
+            color: #cbd5e1;
+            overflow-x: auto;
+            white-space: pre;
+            text-align: left;
+        }
+
+        /* Animações */
+        @keyframes slideReveal {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        @keyframes popSuccess {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.012); }
+            100% { transform: scale(1); }
+        }
+
+        /* Cards de Perguntas */
+        .pergunta {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            width: 100%;
+            margin-left: 0;
+            margin-right: 0;
+            background: var(--card-bg);
+            border: 1px solid rgba(34, 211, 238, 0.16);
+            border-left: 5px solid var(--indigo);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            transition: all 0.25s ease;
+            animation: slideReveal 0.45s ease both;
+        }
+
+        .pergunta:hover {
+            border-color: rgba(34, 211, 238, 0.5);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        .pergunta.card-correto {
+            border-color: var(--emerald);
+            border-left-color: var(--emerald);
+            box-shadow: 0 0 24px var(--emerald-glow);
+            animation: popSuccess 0.35s ease;
+        }
+
+        .pergunta.card-errado {
+            border-color: var(--rose);
+            border-left-color: var(--rose);
+            box-shadow: 0 0 24px var(--rose-glow);
+            animation: shakeError 0.35s ease;
+        }
+
+        .pergunta.card-neutro {
+            border-color: var(--amber);
+            border-left-color: var(--amber);
+        }
+
+        .card-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            width: 100%;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .q-badge-tipo {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #a5b4fc;
+            background: rgba(99, 102, 241, 0.16);
+            border: 1px solid rgba(99, 102, 241, 0.35);
+            padding: 4px 12px;
+            border-radius: 999px;
+        }
+
+        .status-pill {
+            display: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 999px;
+            letter-spacing: 0.4px;
+            margin-left: auto;
+        }
+
+        .status-pill.visivel {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-pill.certo {
+            background: rgba(52, 211, 153, 0.18);
+            color: #6ee7b7;
+            border: 1px solid var(--emerald);
+        }
+
+        .status-pill.errado {
+            background: rgba(251, 113, 133, 0.18);
+            color: #fda4af;
+            border: 1px solid var(--rose);
+        }
+
+        .status-pill.neutro {
+            background: rgba(251, 191, 36, 0.18);
+            color: #fde68a;
+            border: 1px solid var(--amber);
+        }
+
+        .enunciado {
+            width: 100%;
+            text-align: left;
+            font-size: 1.08rem;
+            font-weight: 700;
+            line-height: 1.58;
+            color: #ffffff;
+            margin: 0 0 18px 0;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(34, 211, 238, 0.13);
+            color: #67e8f9;
+            border: 1px solid rgba(34, 211, 238, 0.28);
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 0.88em;
+        }
+
+        /* Opções de múltipla escolha */
+        label.opcao {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            width: 100%;
+            margin-left: 0;
+            margin-right: 0;
+            background: #0c0e24;
+            border: 1px solid #222654;
+            padding: 14px 16px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+            font-size: 0.96rem;
+            line-height: 1.5;
+            text-align: left;
+        }
+
+        label.opcao:last-of-type {
+            margin-bottom: 0;
+        }
+
+        label.opcao:hover {
+            background: #171b42;
+            border-color: var(--turquoise);
+            transform: translateX(3px);
+        }
+
+        label.opcao.opcao-selecionada {
+            border-color: var(--indigo);
+            background: rgba(99, 102, 241, 0.14);
+        }
+
+        label.opcao.opcao-certa-destaque {
+            border-color: var(--emerald);
+            background: rgba(52, 211, 153, 0.14);
+            color: #ecfdf5;
+        }
+
+        label.opcao.opcao-errada-destaque {
+            border-color: var(--rose);
+            background: rgba(251, 113, 133, 0.15);
+            color: #ffe4e6;
+        }
+
+        input[type="radio"] {
+            accent-color: var(--turquoise);
+            width: 18px;
+            height: 18px;
+            margin-top: 2px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* Janela de completar código */
+        .code-window {
+            width: 100%;
+            text-align: left;
+            background: #060712;
+            border: 1px solid #252959;
+            border-radius: 12px;
+            padding: 16px 18px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.88rem;
+            line-height: 1.95;
+            color: #e2e8f0;
+            overflow-x: auto;
+        }
+
+        .window-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.75rem;
+            color: var(--turquoise);
+            border-bottom: 1px solid #16193b;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+
+        .c-kw { color: #c084fc; }
+        .c-fn { color: #38bdf8; }
+        .c-prop { color: #22d3ee; }
+        .c-val { color: #fbbf24; }
+        .c-tag { color: #60a5fa; }
+        .c-com { color: #64748b; font-style: italic; }
+
+        .code-input {
+            display: inline-block;
+            vertical-align: baseline;
+            font-family: 'JetBrains Mono', monospace;
+            background: #131638;
+            border: 2px dashed var(--turquoise);
+            color: var(--amber);
+            padding: 3px 10px;
+            margin: 0 2px;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            min-width: 130px;
+            max-width: 100%;
+            text-align: center;
+            outline: none;
+            transition: all 0.25s ease;
+        }
+
+        .code-input:focus {
+            border-style: solid;
+            border-color: var(--indigo);
+            background: #1c204f;
+            box-shadow: 0 0 14px var(--turquoise-glow);
+            color: #ffffff;
+        }
+
+        .code-input.input-certo {
+            border-style: solid;
+            border-color: var(--emerald);
+            color: #6ee7b7;
+            background: rgba(52, 211, 153, 0.12);
+        }
+
+        .code-input.input-errado {
+            border-style: solid;
+            border-color: var(--rose);
+            color: #fda4af;
+            background: rgba(251, 113, 133, 0.12);
+        }
+
+        /* Botões de ação */
+        .actions {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 32px;
+        }
+
+        .btn-finish {
+            background: linear-gradient(135deg, var(--indigo), var(--turquoise));
+            color: #060714;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.12rem;
+            padding: 15px 36px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 28px var(--indigo-glow);
+            transition: all 0.25s ease;
+        }
+
+        .btn-finish:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 12px 36px var(--turquoise-glow);
+            color: #ffffff;
+        }
+
+        .btn-reset {
+            background: #121533;
+            color: var(--text-main);
+            border: 1px solid rgba(34, 211, 238, 0.35);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 14px 26px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .btn-reset:hover {
+            border-color: var(--amber);
+            color: var(--amber);
+            background: #191e47;
+        }
+
+        /* Caixa de feedback por questão */
+        .feedback {
+            margin-top: 14px;
+            padding: 13px 16px;
+            border-radius: 10px;
+            font-size: 0.94rem;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+
+        .feedback .explicacao {
+            display: block;
+            margin-top: 6px;
+            font-weight: 400;
+            font-size: 0.89rem;
+            opacity: 0.92;
+        }
+
+        .correto {
+            background: rgba(52, 211, 153, 0.13);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.38);
+        }
+
+        .errado {
+            background: rgba(251, 113, 133, 0.14);
+            color: #fda4af;
+            border: 1px solid rgba(251, 113, 133, 0.38);
+        }
+
+        .neutro {
+            background: rgba(251, 191, 36, 0.13);
+            color: #fde68a;
+            border: 1px solid rgba(251, 191, 36, 0.38);
+        }
+
+        /* Resultado Final */
+        #resultado {
+            margin-top: 30px;
+            padding: 24px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #16193b, #0a0c1f);
+            border: 2px solid var(--turquoise);
+            text-align: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.35rem;
+            font-weight: 700;
+            display: none;
+            box-shadow: 0 0 35px var(--turquoise-glow);
+            animation: slideReveal 0.45s ease;
+        }
+
+        .resumo-lista {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+        }
+
+        .resumo-item {
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(6, 7, 20, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .resumo-item.ok {
+            border-color: var(--emerald);
+            color: #6ee7b7;
+        }
+
+        .resumo-item.no {
+            border-color: var(--rose);
+            color: #fda4af;
+        }
+
+        .resumo-item.na {
+            border-color: var(--amber);
+            color: #fde68a;
+        }
+
+        #linkRespostas {
+            margin-top: 18px;
+            background: #08091a;
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            word-break: break-all;
+            display: none;
+        }
+
+        #linkRespostas a {
+            color: var(--turquoise);
+            text-decoration: none;
+            display: block;
+            margin: 8px 0;
+        }
+
+        .btn-copy {
+            background: #141736;
+            color: var(--turquoise);
+            border: 1px solid var(--turquoise);
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 6px;
+            transition: 0.2s;
+        }
+
+        .btn-copy:hover {
+            background: var(--turquoise);
+            color: #060714;
+        }
+
+        #holo-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        @media (max-width: 720px) {
+            .container { padding: 20px 14px; }
+            h1 { font-size: 1.75rem; }
+            .blueprint-hud { flex-direction: column; gap: 8px; }
+            .bp-slot { width: 26px; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="holo-canvas"></canvas>
+
+    <div class="container">
+        <!-- HUD de progresso com 5 slots -->
+        <div class="blueprint-hud" aria-label="Progresso do quiz">
+            <div class="hud-tag">
+                <span class="dot"></span>
+                <span>QUIZ // SMART POP-UP &amp; FOOTER</span>
+            </div>
+            <div class="blueprint-slots">
+                <div class="bp-slot" id="slot-1"></div>
+                <div class="bp-slot" id="slot-2"></div>
+                <div class="bp-slot" id="slot-3"></div>
+                <div class="bp-slot" id="slot-4"></div>
+                <div class="bp-slot" id="slot-5"></div>
+            </div>
+            <div class="hud-counter" id="hud-count">0 / 5</div>
+        </div>
+
+        <header class="quiz-header">
+            <span class="mission-pill">⚡ 5 QUESTÕES // JAVASCRIPT &amp; HTML5</span>
+            <h1>Smart Pop-up &amp; Footer TechStore</h1>
+            <p class="subtitulo">
+                Analise o código de exibição temporizada do <code>#smart-popup</code>, a função <code>fecharpopup()</code> e a estrutura do <code>&lt;footer&gt;</code> da <strong>TechStore Pro</strong>. Ao validar, todas as questões continuam visíveis com o status <strong>CERTO</strong> ou <strong>ERRADO</strong>.
+            </p>
+        </header>
+
+        <!-- Trecho de código base para consulta durante as 5 questões -->
+        <section class="snippet-reference" aria-label="Código analisado">
+            <div class="snippet-header">
+                <span>trecho-base.js + index.html</span>
+                <span>REFERÊNCIA</span>
+            </div>
+            <div class="snippet-body">window.addEventListener("load", () =&gt; {
+  setTimeout(() =&gt; {
+    document.getElementById("smart-popup").classList.remove("hidden")
+  }, 3500)
+})
+
+function fecharpopup() {
+  document.getElementById("smart-popup").classList.add("hidden")
+}
+
+&lt;div id="smart-popup" class="smart-popup hidden"&gt;
+  &lt;p&gt;Clique em OK para aceitar os cookies da página.&lt;/p&gt;
+  &lt;div class="smart-actions"&gt;
+    &lt;button&gt;OK&lt;/button&gt;
+    &lt;button class="link" onclick="fecharpopup()"&gt;Agora não&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+&lt;footer&gt; ... TechStore / TechStore Pro (#inicio, #hero, #equipe, #feedback, #comprar, contato@smartwatchpro.com, (11) 3333-4444, São Paulo, SP, © 2026 TechStore Pro, @tatiladurao) ... &lt;/footer&gt;</div>
+        </section>
+
+        <form id="quizForm" novalidate>
+
+            <!-- Pergunta 1: Evento 'load', setTimeout de 3500ms e classList.remove('hidden') -->
+            <div class="pergunta" id="q1box">
+                <div class="card-top-row">
+                    <span class="q-badge-tipo">QUESTÃO 01 • TIMING &amp; EVENTO JS</span>
+                    <span class="status-pill" id="q1status"></span>
+                </div>
+                <p class="enunciado">
+                    1) ⏱️ No código JavaScript, o pop-up começa oculto com a classe <code>hidden</code>. Como o evento <code>"load"</code> e o <code>setTimeout</code> com <code>3500</code> funcionam juntos?
+                </p>
+                <label class="opcao" data-val="a">
+                    <input type="radio" name="q1" value="a">
+                    Assim que a janela termina de carregar (<code>"load"</code>), o <code>setTimeout</code> aguarda <strong>3,5 segundos</strong> (<code>3500</code> ms) e então remove a classe <code>hidden</code> de <code>#smart-popup</code>.
+                </label>
+                <label class="opcao" data-val="b">
+                    <input type="radio" name="q1" value="b"> O pop-up aparece imediatamente ao abrir o arquivo e é escondido após 35 segundos.
+                </label>
+                <label class="opcao" data-val="c">
+                    <input type="radio" name="q1" value="c"> O <code>setTimeout</code> roda antes de o HTML carregar e adiciona a classe <code>hidden</code> no elemento.
+                </label>
+                <label class="opcao" data-val="d">
+                    <input type="radio" name="q1" value="d"> A função só executa quando o usuário clica no link <code>#inicio</code> do rodapé.
+                </label>
+            </div>
+
+            <!-- Pergunta 2: Completar código JS de fecharpopup() -->
+            <div class="pergunta" id="q2box">
+                <div class="card-top-row">
+                    <span class="q-badge-tipo">QUESTÃO 02 • COMPLETAR CÓDIGO JS</span>
+                    <span class="status-pill" id="q2status"></span>
+                </div>
+                <p class="enunciado">
+                    2) 🧩 Complete a função <code>fecharpopup()</code> para que ela oculte novamente o elemento <code>#smart-popup</code> adicionando a classe <code>"hidden"</code> via <code>classList</code>:
+                </p>
+                <div class="code-window">
+                    <div class="window-top">
+                        <span>popup.js — Ocultar Smart Pop-up</span>
+                        <span>JavaScript</span>
+                    </div>
+                    <span class="c-kw">function</span> <span class="c-fn">fecharpopup</span>() {<br>
+                    &nbsp;&nbsp;<span class="c-fn">document.getElementById</span>(<span class="c-val">"smart-popup"</span>).<span class="c-prop">classList</span>.<input type="text" class="code-input" id="q2_input" placeholder="método" autocomplete="off">(<span class="c-val">"hidden"</span>); <span class="c-com">// Adiciona a classe hidden</span><br>
+                    }
+                </div>
+            </div>
+
+            <!-- Pergunta 3: Botões do #smart-popup -->
+            <div class="pergunta" id="q3box">
+                <div class="card-top-row">
+                    <span class="q-badge-tipo">QUESTÃO 03 • ESTRUTURA DO POP-UP</span>
+                    <span class="status-pill" id="q3status"></span>
+                </div>
+                <p class="enunciado">
+                    3) 🍪 Analisando os dois botões dentro de <code>&lt;div class="smart-actions"&gt;</code> no trecho HTML fornecido, qual afirmação está correta?
+                </p>
+                <label class="opcao" data-val="a">
+                    <input type="radio" name="q3" value="a"> Ambos os botões já possuem <code>onclick="fecharpopup()"</code> no HTML enviado.
+                </label>
+                <label class="opcao" data-val="b">
+                    <input type="radio" name="q3" value="b"> O botão <code>"Agora não"</code> já chama <code>onclick="fecharpopup()"</code>, enquanto o botão <code>"OK"</code> está sem atributo <code>onclick</code> no código fornecido.
+                </label>
+                <label class="opcao" data-val="c">
+                    <input type="radio" name="q3" value="c"> O botão <code>"OK"</code> redireciona automaticamente para <code>contato@smartwatchpro.com</code>.
+                </label>
+                <label class="opcao" data-val="d">
+                    <input type="radio" name="q3" value="d"> O botão <code>"Agora não"</code> apaga a tag <code>&lt;footer&gt;</code> inteira da página.
+                </label>
+            </div>
+
+            <!-- Pergunta 4: Completar código HTML/JS (ID do pop-up ou âncora do footer) -->
+            <div class="pergunta" id="q4box">
+                <div class="card-top-row">
+                    <span class="q-badge-tipo">QUESTÃO 04 • COMPLETAR CÓDIGO HTML/JS</span>
+                    <span class="status-pill" id="q4status"></span>
+                </div>
+                <p class="enunciado">
+                    4) 🎯 Complete o seletor <code>getElementById</code> abaixo com o identificador exato usado no pop-up de cookies do código enviado:
+                </p>
+                <div class="code-window">
+                    <div class="window-top">
+                        <span>seletor-popup.js — Alvo do DOM</span>
+                        <span>DOM API</span>
+                    </div>
+                    <span class="c-kw">const</span> popup = <span class="c-fn">document.getElementById</span>(<span class="c-val">"</span><input type="text" class="code-input" id="q4_input" placeholder="id do popup" autocomplete="off" style="min-width: 155px;"><span class="c-val">"</span>);<br>
+                    <span class="c-com">// Deve corresponder a: &lt;div id="smart-popup" class="smart-popup hidden"&gt;</span>
+                </div>
+            </div>
+
+            <!-- Pergunta 5: Estrutura do <footer> da TechStore / TechStore Pro -->
+            <div class="pergunta" id="q5box">
+                <div class="card-top-row">
+                    <span class="q-badge-tipo">QUESTÃO 05 • RODAPÉ TECHSTORE</span>
+                    <span class="status-pill" id="q5status"></span>
+                </div>
+                <p class="enunciado">
+                    5) 🏪 Sobre a seção <code>&lt;footer&gt;</code> da <strong>TechStore / TechStore Pro</strong> no código fornecido, o que está presente nessa estrutura?
+                </p>
+                <label class="opcao" data-val="a">
+                    <input type="radio" name="q5" value="a"> Colunas de links rápidos (com âncoras como <code>#hero</code>, <code>#equipe</code>, <code>#feedback</code>, <code>#comprar</code>), suporte, contato (<code>contato@smartwatchpro.com</code>, <code>(11) 3333-4444</code>, <code>São Paulo, SP</code>) e copyright <code>2026 TechStore Pro</code> com crédito a <code>@tatiladurao</code>.
+                </label>
+                <label class="opcao" data-val="b">
+                    <input type="radio" name="q5" value="b"> Apenas um formulário de login sem links de navegação ou informações de contato.
+                </label>
+                <label class="opcao" data-val="c">
+                    <input type="radio" name="q5" value="c"> Um script que remove a classe <code>hidden</code> do <code>#smart-popup</code> a cada 100 milissegundos.
+                </label>
+                <label class="opcao" data-val="d">
+                    <input type="radio" name="q5" value="d"> Um bloco sem copyright, sem redes sociais e sem seção de suporte.
+                </label>
+            </div>
+
+            <div class="actions">
+                <button type="button" class="btn-finish" onclick="corrigirQuiz()">✅ Validar Respostas &amp; Ver Certo/Errado</button>
+                <button type="button" class="btn-reset" onclick="resetarQuiz()">🔄 Limpar Respostas</button>
+            </div>
+
+        </form>
+
+        <!-- Resumo geral e link compartilhável -->
+        <div id="resultado" role="status" aria-live="polite"></div>
+        <div id="linkRespostas"></div>
+    </div>
+
+    <script>
+        // Gabarito e explicações detalhadas das 5 questões
+        const GABARITO = {
+            q1: {
+                tipo: "radio",
+                resposta: "a",
+                explicacao: "window.addEventListener('load', ...) espera a página carregar e setTimeout(..., 3500) aguarda 3500ms (3,5s) antes de chamar classList.remove('hidden')."
+            },
+            q2: {
+                tipo: "text",
+                resposta: "add",
+                exibicao: "add",
+                explicacao: "Para recolocar a classe 'hidden' e esconder o #smart-popup, usamos classList.add('hidden')."
+            },
+            q3: {
+                tipo: "radio",
+                resposta: "b",
+                explicacao: "No HTML enviado, <button class=\"link\" onclick=\"fecharpopup()\">Agora não</button> chama fecharpopup(), enquanto <button>OK</button> ainda não tem onclick definido."
+            },
+            q4: {
+                tipo: "text",
+                resposta: "smart-popup",
+                exibicao: "smart-popup",
+                explicacao: "O elemento HTML possui id=\"smart-popup\", portanto document.getElementById(\"smart-popup\") seleciona o pop-up."
+            },
+            q5: {
+                tipo: "radio",
+                resposta: "a",
+                explicacao: "O <footer> organiza links rápidos (#hero, #equipe, #feedback, #comprar), suporte, contato (contato@smartwatchpro.com, (11) 3333-4444, São Paulo, SP) e o copyright 2026 TechStore Pro (@tatiladurao)."
+            }
+        };
+
+        // Atualiza os 5 slots do HUD conforme o aluno preenche as respostas
+        function atualizarHUD() {
+            const preenchidas = [
+                !!document.querySelector('input[name="q1"]:checked'),
+                document.getElementById("q2_input").value.trim() !== "",
+                !!document.querySelector('input[name="q3"]:checked'),
+                document.getElementById("q4_input").value.trim() !== "",
+                !!document.querySelector('input[name="q5"]:checked')
+            ];
+
+            let totalPreenchidas = 0;
+            preenchidas.forEach((ok, idx) => {
+                const slot = document.getElementById("slot-" + (idx + 1));
+                slot.classList.remove("slot-certo", "slot-errado", "slot-neutro");
+                if (ok) {
+                    slot.classList.add("active");
+                    totalPreenchidas++;
+                } else {
+                    slot.classList.remove("active");
+                }
+            });
+
+            document.getElementById("hud-count").textContent = `${totalPreenchidas} / 5`;
+        }
+
+        // Destaca visualmente a opção selecionada em cada questão de múltipla escolha
+        function destacarSelecoes() {
+            ["q1", "q3", "q5"].forEach((nome) => {
+                const box = document.getElementById(nome + "box");
+                const marcada = document.querySelector(`input[name="${nome}"]:checked`);
+                box.querySelectorAll("label.opcao").forEach((lbl) => {
+                    lbl.classList.remove("opcao-selecionada");
+                    if (marcada && lbl.contains(marcada)) {
+                        lbl.classList.add("opcao-selecionada");
+                    }
+                });
+            });
+        }
+
+        const quizForm = document.getElementById("quizForm");
+        quizForm.addEventListener("change", () => {
+            destacarSelecoes();
+            atualizarHUD();
+        });
+        quizForm.addEventListener("input", atualizarHUD);
+
+        // Valida todas as 5 questões mantendo o formulário intacto e exibindo CERTO / ERRADO em cada card
+        function corrigirQuiz() {
+            try {
+                let pontos = 0;
+                const total = Object.keys(GABARITO).length;
+                const params = [];
+                const resumoCards = [];
+
+                for (let i = 1; i <= total; i++) {
+                    const q = "q" + i;
+                    const item = GABARITO[q];
+                    const box = document.getElementById(q + "box");
+                    const statusPill = document.getElementById(q + "status");
+                    const slot = document.getElementById("slot-" + i);
+
+                    // Limpa estados anteriores apenas deste card
+                    box.classList.remove("card-correto", "card-errado", "card-neutro");
+                    slot.classList.remove("slot-certo", "slot-errado", "slot-neutro");
+                    statusPill.className = "status-pill visivel";
+
+                    const feedbackAntigo = box.querySelector(".feedback");
+                    if (feedbackAntigo) {
+                        feedbackAntigo.remove();
+                    }
+
+                    box.querySelectorAll("label.opcao").forEach((lbl) => {
+                        lbl.classList.remove("opcao-certa-destaque", "opcao-errada-destaque");
+                    });
+
+                    let respostaAluno = "";
+                    let acertou = false;
+
+                    if (item.tipo === "radio") {
+                        const marcado = quizForm.querySelector(`input[name="${q}"]:checked`);
+                        respostaAluno = marcado ? marcado.value : "nao_respondeu";
+                        acertou = respostaAluno === item.resposta;
+
+                        box.querySelectorAll("label.opcao").forEach((lbl) => {
+                            const inp = lbl.querySelector('input[type="radio"]');
+                            if (!inp) return;
+                            if (inp.value === item.resposta) {
+                                lbl.classList.add("opcao-certa-destaque");
+                            } else if (marcado && inp.value === marcado.value && !acertou) {
+                                lbl.classList.add("opcao-errada-destaque");
+                            }
+                        });
+                    } else if (item.tipo === "text") {
+                        const inputEl = document.getElementById(q + "_input");
+                        inputEl.classList.remove("input-certo", "input-errado");
+
+                        // Normaliza aspas, parênteses, espaços e ponto e vírgula para avaliação justa
+                        const bruto = inputEl.value.trim().toLowerCase();
+                        const limpo = bruto.replace(/["'();]/g, "").replace(/\s+/g, "");
+
+                        if (limpo === "") {
+                            respostaAluno = "nao_respondeu";
+                            acertou = false;
+                        } else {
+                            respostaAluno = limpo;
+                            acertou = limpo === item.resposta;
+                            inputEl.classList.add(acertou ? "input-certo" : "input-errado");
+                        }
+                    }
+
+                    if (acertou) {
+                        pontos++;
+                    }
+
+                    params.push(`${q}=${encodeURIComponent(respostaAluno)}`);
+                    params.push(`${q}_resultado=${acertou ? "certo" : (respostaAluno === "nao_respondeu" ? "em_branco" : "errado")}`);
+
+                    const feedback = document.createElement("div");
+                    feedback.classList.add("feedback");
+
+                    if (respostaAluno === "nao_respondeu") {
+                        box.classList.add("card-neutro");
+                        slot.classList.add("slot-neutro");
+                        statusPill.classList.add("neutro");
+                        statusPill.textContent = "⚠️ SEM RESPOSTA";
+                        feedback.classList.add("neutro");
+
+                        const gabaritoLabel = item.tipo === "radio"
+                            ? `Alternativa correta: <strong>${item.resposta.toUpperCase()}</strong>`
+                            : `Resposta esperada: <code>${item.exibicao}</code>`;
+
+                        feedback.innerHTML = `⚠️ <strong>Questão ${i} não respondida.</strong> ${gabaritoLabel}<span class="explicacao">${item.explicacao}</span>`;
+                        resumoCards.push(`<div class="resumo-item na">Q${i}: ⚠️ Branco</div>`);
+                    } else if (acertou) {
+                        box.classList.add("card-correto");
+                        slot.classList.add("slot-certo");
+                        statusPill.classList.add("certo");
+                        statusPill.textContent = "✅ CERTO";
+                        feedback.classList.add("correto");
+
+                        feedback.innerHTML = `✅ <strong>CERTO!</strong> Você acertou a questão ${i}.<span class="explicacao">${item.explicacao}</span>`;
+                        resumoCards.push(`<div class="resumo-item ok">Q${i}: ✅ Certo</div>`);
+                    } else {
+                        box.classList.add("card-errado");
+                        slot.classList.add("slot-errado");
+                        statusPill.classList.add("errado");
+                        statusPill.textContent = "❌ ERRADO";
+                        feedback.classList.add("errado");
+
+                        if (item.tipo === "radio") {
+                            let textoCorreto = "";
+                            box.querySelectorAll("label.opcao").forEach((lbl) => {
+                                const inp = lbl.querySelector('input[type="radio"]');
+                                if (inp && inp.value === item.resposta) {
+                                    textoCorreto = lbl.textContent.trim();
+                                }
+                            });
+                            feedback.innerHTML = `❌ <strong>ERRADO!</strong> Sua escolha (<strong>${respostaAluno.toUpperCase()}</strong>) está incorreta. Resposta certa: <strong>${item.resposta.toUpperCase()}</strong> — ${textoCorreto}<span class="explicacao">${item.explicacao}</span>`;
+                        } else {
+                            feedback.innerHTML = `❌ <strong>ERRADO!</strong> Você digitou <code>${respostaAluno}</code>. A resposta correta é <code>${item.exibicao}</code>.<span class="explicacao">${item.explicacao}</span>`;
+                        }
+                        resumoCards.push(`<div class="resumo-item no">Q${i}: ❌ Errado</div>`);
+                    }
+
+                    box.appendChild(feedback);
+                }
+
+                const areaResultado = document.getElementById("resultado");
+                areaResultado.style.display = "block";
+
+                let mensagemTitulo = "";
+                let submensagem = "";
+
+                if (pontos === total) {
+                    mensagemTitulo = `🏆 GABARITO COMPLETO! (${pontos}/${total})`;
+                    submensagem = "Excelente! Você acertou todas as 5 questões sobre o #smart-popup e o <footer> da TechStore.";
+                    dispararHolograma();
+                } else if (pontos >= 3) {
+                    mensagemTitulo = `⚡ BOM DESEMPENHO! (${pontos}/${total})`;
+                    submensagem = "Veja abaixo e em cada card quais questões ficaram CERTAS ou ERRADAS e revise os detalhes.";
+                    dispararHolograma();
+                } else {
+                    mensagemTitulo = `🔧 CONTINUE PRATICANDO (${pontos}/${total})`;
+                    submensagem = "Cada questão mostra se está CERTO ou ERRADO com a explicação completa para você revisar.";
+                }
+
+                areaResultado.innerHTML = `
+                    <div>${mensagemTitulo}</div>
+                    <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:0.98rem; font-weight:400; color:#cbd5e1; margin-top:8px;">${submensagem}</div>
+                    <div class="resumo-lista">${resumoCards.join("")}</div>
+                `;
+
+                params.push(`pontos=${pontos}`);
+                params.push(`total=${total}`);
+
+                const urlBase = window.location.origin + window.location.pathname;
+                const link = urlBase + "?" + params.join("&");
+
+                const areaLink = document.getElementById("linkRespostas");
+                areaLink.style.display = "block";
+                areaLink.innerHTML = `
+                    🔗 <strong>Link com o resumo das suas respostas:</strong>
+                    <a href="${link}" target="_blank" rel="noopener noreferrer" id="urlGerada">${link}</a>
+                    <button type="button" class="btn-copy" onclick="copiarLink()">📋 Copiar Link</button>
+                `;
+
+                areaResultado.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            } catch (err) {
+                const areaResultado = document.getElementById("resultado");
+                areaResultado.style.display = "block";
+                areaResultado.innerHTML = `⚠️ Ocorreu um erro ao validar o quiz: ${err.message}`;
+            }
+        }
+
+        // Reseta respostas e feedbacks mantendo todas as 5 perguntas visíveis
+        function resetarQuiz() {
+            quizForm.reset();
+
+            for (let i = 1; i <= 5; i++) {
+                const q = "q" + i;
+                const box = document.getElementById(q + "box");
+                const statusPill = document.getElementById(q + "status");
+
+                box.classList.remove("card-correto", "card-errado", "card-neutro");
+                statusPill.className = "status-pill";
+                statusPill.textContent = "";
+
+                const feedback = box.querySelector(".feedback");
+                if (feedback) {
+                    feedback.remove();
+                }
+
+                box.querySelectorAll("label.opcao").forEach((lbl) => {
+                    lbl.classList.remove("opcao-selecionada", "opcao-certa-destaque", "opcao-errada-destaque");
+                });
+            }
+
+            ["q2_input", "q4_input"].forEach((id) => {
+                const inp = document.getElementById(id);
+                inp.classList.remove("input-certo", "input-errado");
+            });
+
+            document.getElementById("resultado").style.display = "none";
+            document.getElementById("resultado").innerHTML = "";
+            document.getElementById("linkRespostas").style.display = "none";
+            document.getElementById("linkRespostas").innerHTML = "";
+
+            atualizarHUD();
+        }
+
+        // Copia o link gerado com fallback seguro para iframes
+        function copiarLink() {
+            const url = document.getElementById("urlGerada").textContent;
+            const btn = document.querySelector(".btn-copy");
+
+            const mostrarCopiado = () => {
+                btn.textContent = "✅ Link Copiado!";
+                setTimeout(() => {
+                    btn.textContent = "📋 Copiar Link";
+                }, 2500);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(mostrarCopiado).catch(() => {
+                    copiarViaExecCommand(url, mostrarCopiado);
+                });
+            } else {
+                copiarViaExecCommand(url, mostrarCopiado);
+            }
+        }
+
+        function copiarViaExecCommand(texto, callback) {
+            const tempInput = document.createElement("textarea");
+            tempInput.value = texto;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand("copy");
+                callback();
+            } finally {
+                document.body.removeChild(tempInput);
+            }
+        }
+
+        // Efeito visual de cristais holográficos na tela
+        function dispararHolograma() {
+            const canvas = document.getElementById("holo-canvas");
+            const ctx = canvas.getContext("2d");
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const cores = ["#22d3ee", "#6366f1", "#34d399", "#fbbf24", "#a5b4fc"];
+            const cristais = Array.from({ length: 65 }, () => ({
+                x: Math.random() * canvas.width,
+                y: canvas.height + Math.random() * 90,
+                size: Math.random() * 8 + 4,
+                vy: -(Math.random() * 5 + 2.5),
+                vx: (Math.random() - 0.5) * 2.5,
+                rot: Math.random() * Math.PI * 2,
+                vRot: (Math.random() - 0.5) * 0.1,
+                color: cores[Math.floor(Math.random() * cores.length)],
+                alpha: 1
+            }));
+
+            function animar() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let ativos = false;
+
+                cristais.forEach((c) => {
+                    if (c.alpha > 0.02) {
+                        ativos = true;
+                        c.x += c.vx;
+                        c.y += c.vy;
+                        c.rot += c.vRot;
+                        c.alpha -= 0.012;
+
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, c.alpha);
+                        ctx.translate(c.x, c.y);
+                        ctx.rotate(c.rot);
+                        ctx.strokeStyle = c.color;
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(-c.size / 2, -c.size / 2, c.size, c.size);
+                        ctx.restore();
+                    }
+                });
+
+                if (ativos) {
+                    requestAnimationFrame(animar);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            animar();
+        }
+    </script>
+
+</body>
+</html>
